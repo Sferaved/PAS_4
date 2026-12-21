@@ -1,5 +1,6 @@
 package com.taxi_pas_4.utils.worker.utils;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -11,9 +12,11 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import com.taxi_pas_4.R;
+import com.taxi_pas_4.androidx.startup.MyApplication;
 import com.taxi_pas_4.utils.bottom_sheet.MyBottomSheetErrorFragment;
 import com.taxi_pas_4.utils.log.Logger;
 import com.taxi_pas_4.utils.notify.NotificationPermissionPromptPolicy;
+import com.taxi_pas_4.utils.notify.NotificationPromptHostPolicy;
 
 public class PushPermissionChecker {
     private static final String TAG = "PushPermissionChecker";
@@ -70,30 +73,45 @@ public class PushPermissionChecker {
     public static void openNotificationSettings(Context context) {
         Logger.d(context, TAG, "Попытка открытия окна уведомлений (только BottomSheet)");
 
-        if (context instanceof FragmentActivity activity) {
-            Logger.d(context, TAG, "Контекст — FragmentActivity, показываем BottomSheet");
-            new Handler(Looper.getMainLooper()).post(() -> {
-                if (areNotificationsEnabled(context)) {
-                    Logger.d(context, TAG, "Уведомления уже включены — окно не показываем");
-                    return;
-                }
-                String sentNotifyMessage = context.getString(R.string.sentNotifyMessage);
-                MyBottomSheetErrorFragment bottomSheetDialogFragment =
-                        new MyBottomSheetErrorFragment(sentNotifyMessage);
+        Activity current = MyApplication.getCurrentActivity();
+        boolean foregroundUsable = current instanceof FragmentActivity
+                && NotificationPromptHostPolicy.isUsableForeground(
+                        true, current.isFinishing(), current.isDestroyed());
+        NotificationPromptHostPolicy.Host host = NotificationPromptHostPolicy.choose(
+                context instanceof FragmentActivity, foregroundUsable);
 
-                bottomSheetDialogFragment.show(
-                        activity.getSupportFragmentManager(),
-                        bottomSheetDialogFragment.getTag()
-                );
-                Logger.d(context, TAG, "BottomSheetErrorFragment показан");
-            });
+        if (host == NotificationPromptHostPolicy.Host.CONTEXT_ACTIVITY) {
+            showSheetOn((FragmentActivity) context);
+        } else if (host == NotificationPromptHostPolicy.Host.FOREGROUND_ACTIVITY) {
+            Logger.d(context, TAG, "Показываем запрос на текущем экране приложения");
+            showSheetOn((FragmentActivity) current);
         } else if (areNotificationsEnabled(context)) {
             Logger.d(context, TAG, "Уведомления уже включены — окно не показываем");
         } else {
-            Logger.d(context, TAG, "Контекст не Activity, запускаем DialogHostActivity");
+            Logger.d(context, TAG, "Открытого экрана нет, запускаем прозрачное окно запроса");
             Intent intent = new Intent(context, DialogHostActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         }
+    }
+
+    private static void showSheetOn(FragmentActivity activity) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (areNotificationsEnabled(activity)) {
+                Logger.d(activity, TAG, "Уведомления уже включены — окно не показываем");
+                return;
+            }
+            String sentNotifyMessage = activity.getString(R.string.sentNotifyMessage);
+            MyBottomSheetErrorFragment bottomSheetDialogFragment =
+                    new MyBottomSheetErrorFragment(sentNotifyMessage);
+            bottomSheetDialogFragment.show(
+                    activity.getSupportFragmentManager(),
+                    "PushPermissionSheet"
+            );
+            Logger.d(activity, TAG, "BottomSheetErrorFragment показан");
+        });
     }
 }

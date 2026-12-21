@@ -45,6 +45,7 @@ import com.taxi_pas_4.ui.visicom.VisicomFragment;
 import com.taxi_pas_4.utils.data.DataArr;
 import com.taxi_pas_4.utils.log.Logger;
 import com.taxi_pas_4.utils.sanitizer.InputSanitizerHelper;
+import com.taxi_pas_4.utils.ui.NumberPickerContrastHelper;
 import com.taxi_pas_4.utils.ui.ScreenInsetsHelper;
 import com.taxi_pas_4.utils.worker.InclusiveTransportPreferenceWorker;
 import com.uxcam.UXCam;
@@ -693,16 +694,7 @@ public class OptionsFragment extends Fragment {
     }
 
     private void setNumberPickerTextSize(NumberPicker numberPicker, float textSize) {
-        try {
-            for (int i = 0; i < numberPicker.getChildCount(); i++) {
-                View child = numberPicker.getChildAt(i);
-                if (child instanceof EditText) {
-                    ((EditText) child).setTextSize(textSize);
-                    numberPicker.invalidate();
-                }
-            }
-        } catch (Exception ignored) {
-        }
+        NumberPickerContrastHelper.applyReadableOnWhiteDialog(numberPicker, textSize);
     }
 
     private void updateSelectedTime() {

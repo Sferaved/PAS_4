@@ -39,6 +39,7 @@ import com.taxi_pas_4.ui.home.CustomListAdapter;
 import com.taxi_pas_4.ui.home.HomeFragment;
 import com.taxi_pas_4.utils.data.DataArr;
 import com.taxi_pas_4.utils.log.Logger;
+import com.taxi_pas_4.utils.ui.NumberPickerContrastHelper;
 import com.taxi_pas_4.utils.retrofit.cost_json_parser.CostJSONParserRetrofit;
 import com.uxcam.UXCam;
 
@@ -385,18 +386,7 @@ public class MyBottomSheetDialogFragment extends BottomSheetDialogFragment {
         }
     }
     private void setNumberPickerTextSize(NumberPicker numberPicker, float textSize) {
-        try {
-            // Найти все EditText внутри NumberPicker
-            for (int i = 0; i < numberPicker.getChildCount(); i++) {
-                View child = numberPicker.getChildAt(i);
-                if (child instanceof EditText) {
-                    ((EditText) child).setTextSize(textSize);
-                    numberPicker.invalidate(); // Обновить NumberPicker
-                }
-            }
-        } catch (Exception e) {
-            FirebaseCrashlytics.getInstance().recordException(e);
-        }
+        NumberPickerContrastHelper.applyReadableOnWhiteDialog(numberPicker, textSize);
     }
     @Override
     public void onPause() {
