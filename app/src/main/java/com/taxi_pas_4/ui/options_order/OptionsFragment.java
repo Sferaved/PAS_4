@@ -280,7 +280,7 @@ public class OptionsFragment extends Fragment {
             onDismissBtn();
         });
 
-        requireActivity().getOnBackPressedDispatcher().addCallback(requireActivity(), new OnBackPressedCallback(true) {
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 onDismissBtn();
@@ -398,9 +398,17 @@ public class OptionsFragment extends Fragment {
         }
     }
 
+    private void ensureDatabaseOpen() {
+        boolean databaseOpen = database != null && database.isOpen();
+        if (OptionsDismissGuard.needsDatabaseReopen(databaseOpen) && context != null) {
+            database = context.openOrCreateDatabase(MainActivity.DB_NAME, MODE_PRIVATE, null);
+        }
+    }
+
     private void clearAllData() {
         // Clear ListView selections (services)
         listView.clearChoices();
+        ensureDatabaseOpen();
         for (int i = 0; i < arrayServiceCode.length; i++) {
             ContentValues cv = new ContentValues();
             cv.put(arrayServiceCode[i], "0");
@@ -422,6 +430,7 @@ public class OptionsFragment extends Fragment {
         updateDiscountDisplay();
         ContentValues cv = new ContentValues();
         cv.put("discount", "0");
+        ensureDatabaseOpen();
         database.update(MainActivity.TABLE_SETTINGS_INFO, cv, "id = ?", new String[]{"1"});
 
         initDefaultDateTimeUi();
@@ -478,6 +487,9 @@ public class OptionsFragment extends Fragment {
     }
 
     public void onDismissBtn() {
+        if (!OptionsDismissGuard.canHandleDismiss(isAdded(), getView() != null)) {
+            return;
+        }
         SQLiteDatabase database = context.openOrCreateDatabase(MainActivity.DB_NAME, MODE_PRIVATE, null);
         SparseBooleanArray checkedItems = listView.getCheckedItemPositions();
 
